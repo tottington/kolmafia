@@ -663,9 +663,6 @@ public class QuestManager {
     if (responseText.contains("digitalclock.gif")) {
       Preferences.setBoolean("gingerAdvanceClockUnlocked", true);
     }
-    if (responseText.contains("Infrastructure Failure")) {
-      Preferences.increment("_gingerbreadCityTurns");
-    }
   }
 
   private static void handleHiddenCityChange(final String location, final String responseText) {

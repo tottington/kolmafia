@@ -2011,6 +2011,89 @@ public class KoLAdventureValidationTest {
         testTurnsAvailableVsUsed(available, available - 5);
       }
     }
+
+    // Drive the adventure through the pair of recordToSession calls a real request makes,
+    // and report how many city turns it spent.
+    private int turnsSpentAdventuring(final String url, final String responseText) {
+      var cleanups = new Cleanups(withProperty("_gingerbreadCityTurns", 3));
+      try (cleanups) {
+        KoLAdventure.recordToSession(url);
+        KoLAdventure.recordToSession(url, responseText);
+        return Preferences.getInteger("_gingerbreadCityTurns") - 3;
+      }
+    }
+
+    private int turnsSpentInCivicCenter(final String responseText) {
+      return turnsSpentAdventuring("adventure.php?snarfblat=477", responseText);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {477, 478, 479, 480, 481})
+    public void everyZoneVisitCountsATurn(int snarfblat) {
+      assertThat(
+          turnsSpentAdventuring(
+              "adventure.php?snarfblat=" + snarfblat, "<b>gingerbread lawyer</b>"),
+          is(1));
+    }
+
+    @Test
+    public void visitCountsATurnWhateverTheMonster() {
+      // A monster that replaces the zone's own - a copy, a wanderer, a Monster Habitats
+      // fact - is not a Gingerbread monster, but it still costs the city a minute.
+      assertThat(turnsSpentInCivicCenter("<b>Witchess Bishop</b>"), is(1));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"_relativityMonster", "_afterimageMonster"})
+    public void chainedMonsterDoesNotCountATurn(String property) {
+      var cleanups = new Cleanups(withProperty(property, true));
+      try (cleanups) {
+        assertThat(turnsSpentInCivicCenter("<b>cockroach</b>"), is(0));
+      }
+    }
+
+    @Test
+    public void noonCountsATurnOnce() {
+      // The visit that hands you the noncombat counts the turn. Submitting a decision is
+      // not a new adventure, so it must not count another.
+      var cleanups = new Cleanups(withProperty("_gingerbreadCityTurns", 3));
+      try (cleanups) {
+        var url = "adventure.php?snarfblat=477";
+        var responseText = "<input type=hidden name=whichchoice value=1202>";
+        KoLAdventure.recordToSession(url);
+        KoLAdventure.recordToSession(url, responseText);
+        assertThat("_gingerbreadCityTurns", isSetTo(4));
+
+        var decision = "choice.php?whichchoice=1202&option=1";
+        KoLAdventure.recordToSession(decision);
+        KoLAdventure.recordToSession(decision, "<b>Noon in the Civic Center</b>");
+        assertThat("_gingerbreadCityTurns", isSetTo(4));
+      }
+    }
+
+    @Test
+    public void settingTheClockDoesNotCountATurnOnItsOwn() {
+      // Setting the Clock costs no adventure. It only counts as a turn in the city if you
+      // move the clock, which ChoiceControl counts.
+      assertThat(turnsSpentInCivicCenter("<input type=hidden name=whichchoice value=1215>"), is(0));
+    }
+
+    @Test
+    public void aRefusedVisitDoesNotCountATurn() {
+      assertThat(turnsSpentInCivicCenter("That's not a real place."), is(0));
+    }
+
+    @Test
+    public void aCollapsedCityDoesNotCountATurn() {
+      assertThat(turnsSpentInCivicCenter("The gingerbread city has collapsed."), is(0));
+    }
+
+    @Test
+    public void otherZonesDoNotCountATurn() {
+      // The Haunted Pantry
+      assertThat(
+          turnsSpentAdventuring("adventure.php?snarfblat=24", "<b>skeletal sommelier</b>"), is(0));
+    }
   }
 
   @Nested
