@@ -59,6 +59,7 @@ import net.sourceforge.kolmafia.session.EquipmentManager;
 import net.sourceforge.kolmafia.session.InventoryManager;
 import net.sourceforge.kolmafia.session.LimitMode;
 import net.sourceforge.kolmafia.shop.ShopRequest;
+import net.sourceforge.kolmafia.utilities.ChoiceUtilities;
 import net.sourceforge.kolmafia.utilities.StringUtilities;
 
 @SuppressWarnings("incomplete-switch")
@@ -4557,7 +4558,7 @@ public class KoLAdventure implements Comparable<KoLAdventure>, Runnable {
 
     KoLAdventure.setLastAdventure(KoLAdventure.lastVisitedLocation);
     KoLAdventure.setNextAdventure(KoLAdventure.lastVisitedLocation);
-    KoLAdventure.registerAdventure();
+    KoLAdventure.registerAdventure(responseText);
     EncounterManager.registerAdventure(location);
 
     String message =
@@ -4586,7 +4587,7 @@ public class KoLAdventure implements Comparable<KoLAdventure>, Runnable {
     return true;
   }
 
-  public static void registerAdventure() {
+  public static void registerAdventure(final String responseText) {
     switch (KoLAdventure.lastAdventureId()) {
       case AdventurePool.THE_DRIPPING_TREES -> {
         Preferences.increment("dripAdventuresSinceAscension");
@@ -4596,6 +4597,29 @@ public class KoLAdventure implements Comparable<KoLAdventure>, Runnable {
       case AdventurePool.THE_DRIPPING_HALL -> {
         Preferences.increment("dripAdventuresSinceAscension");
         Preferences.decrement("drippyJuice");
+      }
+      case AdventurePool.GINGERBREAD_CIVIC_CENTER,
+          AdventurePool.GINGERBREAD_TRAIN_STATION,
+          AdventurePool.GINGERBREAD_INDUSTRIAL_ZONE,
+          AdventurePool.GINGERBREAD_RETAIL_DISTRICT,
+          AdventurePool.GINGERBREAD_SEWERS -> {
+        // The city clock advances once per turn spent in the city, whatever monster or
+        // noncombat that turn produced. Three encounters spend no turn there:
+        //
+        // A chained monster substitutes for the encounter without spending a turn in the
+        // zone. We run before AdventureRequest.registerEncounter consumes these
+        // preferences.
+        //
+        // Setting the Clock costs no adventure. It counts as a turn in the city only if
+        // you move the clock, which ChoiceControl counts when you pick that option.
+        //
+        // "That's not a real place." is KoL refusing the visit.
+        if (!Preferences.getBoolean("_relativityMonster")
+            && !Preferences.getBoolean("_afterimageMonster")
+            && ChoiceUtilities.extractChoice(responseText) != 1215
+            && !responseText.contains("That's not a real place.")) {
+          Preferences.increment("_gingerbreadCityTurns");
+        }
       }
     }
   }

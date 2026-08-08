@@ -2925,6 +2925,8 @@ public abstract class ChoiceControl {
         // Setting the Clock
         Preferences.setBoolean("_gingerbreadClockVisited", true);
 
+        // This costs no adventure, but moving the clock counts as a turn spent in the
+        // city, so KoLAdventure.registerAdventure leaves this choice to us.
         if (ChoiceManager.lastDecision == 1) {
           Preferences.setBoolean("_gingerbreadClockAdvanced", true);
           Preferences.increment("_gingerbreadCityTurns");
@@ -7934,19 +7936,6 @@ public abstract class ChoiceControl {
             Preferences.setInteger(
                 "_timeSpinnerMinutesUsed", 10 - StringUtilities.parseInt(matcher.group(1)));
           }
-        }
-      }
-
-      case 1202, // Noon in the Civic Center
-          1203, // Midnight in Civic Center
-          1204, // Noon at the Train Station
-          1205, // Midnight at the Train Station
-          1206, // Noon in the Industrial Zone
-          1207, // Midnight in the Industrial Zone
-          1208, // Upscale Noon
-          1209 -> { // Upscale Midnight
-        {
-          Preferences.increment("_gingerbreadCityTurns");
         }
       }
 
