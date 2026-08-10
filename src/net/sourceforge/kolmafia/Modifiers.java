@@ -1684,6 +1684,7 @@ public class Modifiers {
     if (location == null) {
       Modifiers.currentLocation = "";
       Modifiers.currentZone = "";
+      Modifiers.currentEnvironment = "";
       Modifiers.currentML = 4.0;
       return;
     }
