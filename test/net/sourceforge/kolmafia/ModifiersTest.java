@@ -1850,4 +1850,41 @@ public class ModifiersTest {
       }
     }
   }
+
+  @Nested
+  class LocationEnvironment {
+    // Muscle: [10+90*env(underwater)]
+    private static final String TRUNKS = "really, really nice swimming trunks";
+
+    @Test
+    public void underwaterZoneSatisfiesUnderwaterEnvironment() {
+      var cleanups = withLocation("The Briniest Deepests");
+
+      try (cleanups) {
+        Modifiers mods = ModifierDatabase.getModifiers(ModifierType.ITEM, TRUNKS);
+        assertThat(mods.getDouble(DoubleModifier.MUS), equalTo(100.0));
+      }
+    }
+
+    @Test
+    public void outdoorZoneDoesNotSatisfyUnderwaterEnvironment() {
+      var cleanups = withLocation("Noob Cave");
+
+      try (cleanups) {
+        Modifiers mods = ModifierDatabase.getModifiers(ModifierType.ITEM, TRUNKS);
+        assertThat(mods.getDouble(DoubleModifier.MUS), equalTo(10.0));
+      }
+    }
+
+    @Test
+    public void clearingLocationClearsEnvironment() {
+      var cleanups = withLocation("The Briniest Deepests");
+
+      try (cleanups) {
+        Modifiers.setLocation(null);
+        Modifiers mods = ModifierDatabase.getModifiers(ModifierType.ITEM, TRUNKS);
+        assertThat(mods.getDouble(DoubleModifier.MUS), equalTo(10.0));
+      }
+    }
+  }
 }
